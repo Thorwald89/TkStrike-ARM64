@@ -1,0 +1,40 @@
+# Proprietary binaries, archives & libraries (DO NOT COMMIT)
+*.jar
+*.exe
+*.pkg
+*.dll
+*.so
+*.dylib
+*.bin
+*.class
+*.app/
+app/
+runtime/
+Payload/
+Payload
+*.tar.gz
+*.zip
+*.7z
+
+# Database & competition match logs
+*.db
+*.mv.db
+*.trace.db
+*.h2.db
+db/
+log/
+logs/
+*.log
+
+# Work & dynamic folders
+work/
+tmp/
+scratch/
+
+# IDE & OS files
+.DS_Store
+Thumbs.db
+*.swp
+*~
+.idea/
+.vscode/
