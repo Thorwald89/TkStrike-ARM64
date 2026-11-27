@@ -1,5 +1,7 @@
 ﻿# TkStrike-ARM64
 
+![Toolkit Preview](assets/images/preview.jpg)
+
 Toolkit for running scoring software environments natively on Raspberry Pi 4 / 5 (Linux ARM64).
 
 ## Overview
@@ -58,3 +60,4 @@ TkStrike-ARM64/
    `
 4. Riavvia il Raspberry Pi (sudo reboot).
 5. Avvia il programma dal desktop o con ./run-tkstrike.sh.
+
