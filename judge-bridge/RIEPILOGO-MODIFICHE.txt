@@ -1,0 +1,51 @@
+======================================================================
+RIEPILOGO MODIFICHE RASPBERRY PI 4:
+ANDROID BRIDGE + MODALITA' DEBUG + MODALITA' SURVIVOR + FIX FINESTRA
+======================================================================
+
+1. COSA INSTALLA LO SCRIPT UNICO (install-bridge.sh)
+   - Pacchetti Debian: python3-serial, python3-aiohttp, x11-xserver-utils
+   - Servizio automatico all'avvio: tkstrike-bridge.service
+     * Apre l'antenna reale Daedo su /dev/ttyACM0 (38400 baud)
+     * Crea la porta virtuale /dev/ttyUSB9 per TK-Strike
+     * Serve l'interfaccia Web (Android / PC / Raspberry) su porta 8080:
+       http://<IP-DEL-PI>:8080  (oppure http://raspberrypi.local:8080)
+   - Fix finestra / schermo:
+     * Aggiorna run-tkstrike.sh con -Dglass.gtk.uiScale=0.85
+     * Imposta tkStrike.configurationMainWindowHeight=590 e
+       tkStrike.matchFinalResultWindowHeight=550
+     * Crea ~/tkStrikeGen2/fix-screen.sh (scaling X11 xrandr per TV HD)
+   - Crea l'icona sul Desktop: "TK-Strike Ibrido (Android)"
+
+2. LE 3 MODALITA' DISPONIBILI IN http://<IP-DEL-PI>:8080
+   A) 🎮 JOYSTICK (Modalita' Ibrida Normale — 2 Corazze reali + Android)
+      - Blu a sinistra, Rosso a destra, selettore A1 / A2 / A3
+      - Tasti: PUGNO (+1), TESTA (+3), ROTAZIONE (+2 corp. / +3 testa),
+        TESTA + ROT. (1 tocco)
+
+   B) 🛡️ SURVIVOR (Combattimento con UNA SOLA corazza funzionante!)
+      - Scegli "Solo Corazza BLU reale" oppure "Solo Corazza ROSSA reale".
+      - Il Bridge tiene sempre VERDE in TK-Strike la corazza guasta/assente
+        (emulando cr-000,1# o cb-000,1# + showID?) cosi' TK-Strike sblocca
+        subito il match senza errori!
+      - Sugli smartphone Android compare automaticamente il tasto extra
+        "🥋 CORPETTO (+2)" sul lato dell'atleta che colpisce la corazza
+        virtuale (con forza configurabile tramite slider, default 35).
+
+   C) 🔧 DEBUG (Diagnostica Hardware LIVE: Antenna, Trasmettitori, Corazze)
+      - Mostra SEMPRE lo stato REALE grezzo dell'antenna per BLU e ROSSO:
+        * VERDE  = Radio OK (comm=0) + Corazza OK (conn=0)
+        * GIALLO = Radio OK (comm=0) + Corazza aperta/falso contatto (conn=1)
+        * ROSSO  = Trasmettitore offline (comm=1)
+      - Contatore sbalzi stato (Flaps) + "🔔 Beep cambio stato" sonoro
+        (comodissimo mentre muovi il cavo RJ45 con entrambe le mani!).
+      - Forza numerica LIVE dell'ultimo impatto + storico colpi per testare
+        ogni zona della corazza.
+      - Comandi diretti verso l'antenna (v?, showID?, gap?, ***) e console
+        pacchetti grezzi in tempo reale (funziona anche a TK-Strike chiuso!).
+
+3. COME INSTALLARE SUL RASPBERRY PI 4 (2 PASSI)
+   a) Copia la cartella "judge-bridge" sul Raspberry (USB oppure scp):
+      scp -r "C:\Users\Donat\Desktop\App\tkStrike-RaspberryPi\judge-bridge" thorwald@raspberrypi.local:~/
+   b) Sul Raspberry lancia (SENZA sudo):
+      bash ~/judge-bridge/install-bridge.sh

@@ -38,3 +38,7 @@ Thumbs.db
 *~
 .idea/
 .vscode/
+__pycache__/
+*.pyc
+tkStrikeGen2.ico
+tkStrikeGen2.png

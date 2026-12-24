@@ -1,0 +1,826 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0b0f17">
+<meta name="mobile-web-app-capable" content="yes">
+<title>TK-Strike Controller — Ibrido / Survivor / Debug PRO</title>
+<style>
+  :root {
+    --bg: #0b0f17;
+    --panel: #141b29;
+    --card: #1a2335;
+    --border: #26334d;
+    --blue1: #1d6bf3;
+    --blue2: #0f46b3;
+    --red1: #e53935;
+    --red2: #a51d1a;
+    --ok: #22c55e;
+    --warn: #f59e0b;
+    --err: #ef4444;
+    --text: #f8fafc;
+    --muted: #94a3b8;
+  }
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+    -webkit-user-select: none;
+    touch-action: manipulation;
+  }
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    overflow: hidden;
+  }
+  .app {
+    display: flex;
+    flex-direction: column;
+    height: 100dvh;
+    width: 100vw;
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  }
+  .topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    padding: 6px 10px;
+    background: var(--panel);
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+    flex-wrap: wrap;
+  }
+  .tabs, .judges, .status-group { display: flex; align-items: center; gap: 5px; }
+  .tbtn, .jbtn, .fs-btn {
+    border: 1px solid var(--border);
+    background: #1e293b;
+    color: var(--muted);
+    font-weight: 700;
+    font-size: 12px;
+    padding: 6px 10px;
+    border-radius: 8px;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .tbtn.active { background: #2563eb; color: #fff; border-color: #3b82f6; }
+  .tbtn.survivor-on { background: #d97706; color: #fff; border-color: #f59e0b; }
+  .jbtn.active { background: #f8fafc; color: #0b0f17; border-color: #f8fafc; }
+  .dot {
+    display: inline-block; width: 7px; height: 7px; border-radius: 50%;
+    background: #475569; margin-right: 4px; vertical-align: middle;
+  }
+  .jbtn.online .dot { background: var(--ok); }
+  .pill {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 4px 8px; border-radius: 999px; background: #1e293b;
+    font-size: 11px; font-weight: 700; color: var(--muted);
+  }
+  .pill .led { width: 8px; height: 8px; border-radius: 50%; background: var(--err); }
+  .pill.ok .led { background: var(--ok); }
+  .pill.warn .led { background: var(--warn); }
+
+  .mode-banner {
+    display: none; background: rgba(217, 119, 6, 0.22);
+    border-bottom: 1px solid #f59e0b; color: #fde68a;
+    text-align: center; font-size: 12px; font-weight: 800; padding: 4px 10px; flex-shrink: 0;
+  }
+  .mode-banner.show { display: block; }
+
+  .view { display: none; flex: 1; min-height: 0; overflow: hidden; }
+  .view.active { display: flex; flex-direction: column; }
+
+  /* JOYSTICK VIEW */
+  .pad { flex: 1; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 10px; min-height: 0; }
+  .side { display: flex; flex-direction: column; gap: 8px; min-height: 0; }
+  .side-title {
+    text-align: center; font-size: 12px; font-weight: 800; letter-spacing: 1.2px;
+    padding: 4px; border-radius: 6px; flex-shrink: 0;
+  }
+  .side.blue .side-title { background: rgba(29,107,243,0.18); color: #60a5fa; }
+  .side.red  .side-title { background: rgba(229,57,53,0.18);  color: #f87171; }
+  .hit-btn {
+    flex: 1; border: none; border-radius: 14px; color: #fff;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 2px; cursor: pointer; transition: transform 0.06s ease, filter 0.06s ease;
+    box-shadow: 0 5px 14px rgba(0,0,0,0.4); padding: 4px;
+  }
+  .side.blue .hit-btn { background: linear-gradient(160deg, var(--blue1), var(--blue2)); border: 2px solid rgba(147,197,253,0.35); }
+  .side.red  .hit-btn { background: linear-gradient(160deg, var(--red1), var(--red2));   border: 2px solid rgba(252,165,165,0.35); }
+  .hit-btn.combo { filter: brightness(0.88) saturate(1.15); border-style: dashed; }
+  .hit-btn.survivor-body { display: none; background: linear-gradient(160deg, #d97706, #92400e) !important; border: 2px solid #fde68a !important; }
+  .hit-btn.survivor-body.show { display: flex; }
+  .hit-btn:active, .hit-btn.flash { transform: scale(0.95); filter: brightness(1.35); }
+  .hit-label { font-size: clamp(15px, 3.4vw, 22px); font-weight: 900; line-height: 1.1; }
+  .hit-sub { font-size: clamp(10px, 2vw, 13px); font-weight: 700; opacity: 0.9; }
+
+  /* SURVIVOR & DEBUG VIEWS */
+  .scroll-body { flex: 1; overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 12px; }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 12px; }
+  .card h3 { margin: 0 0 8px 0; font-size: 13px; letter-spacing: 0.6px; color: #cbd5e1; text-transform: uppercase; }
+  .mode-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; }
+  .mode-opt {
+    background: #111827; border: 2px solid var(--border); border-radius: 12px;
+    padding: 12px; text-align: left; color: var(--text); cursor: pointer;
+  }
+  .mode-opt.selected { border-color: #f59e0b; background: rgba(245, 158, 11, 0.14); }
+  .mode-opt strong { display: block; font-size: 15px; margin-bottom: 4px; }
+  .mode-opt small { color: var(--muted); font-size: 12px; line-height: 1.35; display: block; }
+
+  .diag-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .judge-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  @media (max-width: 640px) {
+    .diag-grid { grid-template-columns: 1fr; }
+    .judge-grid { grid-template-columns: 1fr; }
+  }
+  .sensor-box {
+    background: #0f1624; border: 2px solid var(--border); border-radius: 12px; padding: 12px;
+  }
+  .sensor-box.state-green  { border-color: var(--ok);   box-shadow: 0 0 18px rgba(34,197,94,0.22); }
+  .sensor-box.state-yellow { border-color: var(--warn); box-shadow: 0 0 18px rgba(245,158,11,0.3); }
+  .sensor-box.state-red    { border-color: var(--err);  box-shadow: 0 0 18px rgba(239,68,68,0.28); }
+  .sensor-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; gap: 6px; }
+  .badge { padding: 4px 10px; border-radius: 999px; font-size: 11px; font-weight: 900; background: #334155; }
+  .badge.green  { background: #16a34a; color: #fff; }
+  .badge.yellow { background: #d97706; color: #fff; }
+  .badge.red    { background: #dc2626; color: #fff; }
+  .kv { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; font-size: 12px; color: var(--muted); }
+  .kv b { color: var(--text); }
+
+  /* Stability bar (60s) */
+  .stab-bar {
+    display: flex; height: 8px; border-radius: 999px; overflow: hidden;
+    background: #1e293b; margin: 8px 0 4px 0;
+  }
+  .stab-g { background: var(--ok); }
+  .stab-y { background: var(--warn); }
+  .stab-r { background: var(--err); }
+  .stab-txt { font-size: 11px; color: var(--muted); display: flex; justify-content: space-between; }
+
+  /* Force Meter Bar */
+  .meter-wrap {
+    margin-top: 8px; padding: 8px; border-radius: 8px; background: #172033;
+  }
+  .meter-top { display: flex; justify-content: space-between; align-items: baseline; font-size: 12px; color: var(--muted); margin-bottom: 5px; }
+  .meter-top strong { font-size: 22px; color: #fff; }
+  .meter-track {
+    position: relative; height: 14px; border-radius: 999px; background: #0b1120; overflow: hidden;
+    border: 1px solid #2b3a55;
+  }
+  .meter-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #38bdf8, #22c55e, #f59e0b, #ef4444); transition: width 0.12s ease; }
+  .meter-thresh { position: absolute; top: 0; bottom: 0; width: 2px; background: #fff; box-shadow: 0 0 6px #fff; }
+  .meter-stats { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); margin-top: 5px; }
+
+  .jcard {
+    background: #0f1624; border: 1px solid var(--border); border-radius: 10px; padding: 10px; font-size: 12px;
+  }
+  .jcard.on { border-color: var(--ok); }
+
+  .cmd-row { display: flex; flex-wrap: wrap; gap: 7px; align-items: center; }
+  .cmd-btn {
+    background: #1e293b; border: 1px solid #3b4b6b; color: #fff;
+    font-weight: 700; font-size: 12px; padding: 7px 11px; border-radius: 8px; cursor: pointer;
+    text-decoration: none; display: inline-flex; align-items: center; gap: 5px;
+  }
+  .cmd-btn:active { filter: brightness(1.3); }
+  .cmd-btn.beep-on { background: #15803d; border-color: #22c55e; }
+  .cmd-btn.blue { background: #1d4ed8; border-color: #60a5fa; }
+  .cmd-btn.red  { background: #b91c1c; border-color: #f87171; }
+
+  .log-box {
+    background: #070a10; border: 1px solid var(--border); border-radius: 8px;
+    padding: 8px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 11px; max-height: 190px; overflow-y: auto;
+    user-select: text; -webkit-user-select: text; color: #cbd5e1;
+  }
+  .log-line { padding: 2px 0; border-bottom: 1px solid rgba(255,255,255,0.04); }
+  .log-dir { color: #60a5fa; font-weight: 700; margin-right: 6px; }
+
+  .toast {
+    position: fixed; bottom: 14px; left: 50%; transform: translateX(-50%);
+    background: rgba(15, 23, 42, 0.94); border: 1px solid #334155; color: #fff;
+    padding: 6px 14px; border-radius: 999px; font-size: 13px; font-weight: 700;
+    pointer-events: none; opacity: 0; transition: opacity 0.15s ease; z-index: 50;
+  }
+  .toast.show { opacity: 1; }
+</style>
+</head>
+<body>
+<div class="app">
+  <!-- TOP BAR -->
+  <div class="topbar">
+    <div class="tabs">
+      <button class="tbtn active" id="tab-joy" onclick="switchTab('joy')">🎮 Joystick</button>
+      <button class="tbtn" id="tab-surv" onclick="switchTab('surv')">🛡️ Survivor</button>
+      <button class="tbtn" id="tab-dbg" onclick="switchTab('dbg')">🔧 Debug</button>
+    </div>
+
+    <div class="judges" id="judgeBar">
+      <button class="jbtn" data-j="1" onclick="selectJudge(1)"><span class="dot"></span>A1</button>
+      <button class="jbtn" data-j="2" onclick="selectJudge(2)"><span class="dot"></span>A2</button>
+      <button class="jbtn" data-j="3" onclick="selectJudge(3)"><span class="dot"></span>A3</button>
+    </div>
+
+    <div class="status-group">
+      <span id="wsPill" class="pill"><span class="led"></span>Wi-Fi</span>
+      <span id="antPill" class="pill"><span class="led"></span>Antenna</span>
+      <button class="fs-btn" onclick="toggleFullscreen()" title="Schermo intero">⛶</button>
+    </div>
+  </div>
+
+  <div id="modeBanner" class="mode-banner"></div>
+
+  <!-- VIEW 1: JOYSTICK ANDROID -->
+  <div id="view-joy" class="view active">
+    <div class="pad">
+      <div class="side blue">
+        <div class="side-title">BLU (CHUNG)</div>
+        <button class="hit-btn" onpointerdown="sendClick(this, 'PUNCH_BLUE', 'BLU Pugno +1')">
+          <span class="hit-label">PUGNO</span><span class="hit-sub">+1 pt</span>
+        </button>
+        <button class="hit-btn" onpointerdown="sendClick(this, 'TECH_HEAD_BLUE', 'BLU Testa +3')">
+          <span class="hit-label">TESTA</span><span class="hit-sub">+3 pt</span>
+        </button>
+        <button class="hit-btn" onpointerdown="sendClick(this, 'TECH_BODY_BLUE', 'BLU Rotazione')">
+          <span class="hit-label">ROTAZIONE</span><span class="hit-sub">+2 corp. / +3 testa</span>
+        </button>
+        <button class="hit-btn combo" onpointerdown="sendClick(this, 'SPIN_HEAD_BLUE', 'BLU Testa + Rotazione')">
+          <span class="hit-label">TESTA + ROT.</span><span class="hit-sub">1 tocco (3 + 3 pt)</span>
+        </button>
+        <button id="survBodyBlue" class="hit-btn survivor-body" onpointerdown="sendClick(this, 'VIRTUAL_BODY_FOR_BLUE', 'BLU Corpetto Virtuale +2')">
+          <span class="hit-label">🥋 CORPETTO</span><span class="hit-sub">Survivor +2 pt al BLU</span>
+        </button>
+      </div>
+
+      <div class="side red">
+        <div class="side-title">ROSSO (HONG)</div>
+        <button class="hit-btn" onpointerdown="sendClick(this, 'PUNCH_RED', 'ROSSO Pugno +1')">
+          <span class="hit-label">PUGNO</span><span class="hit-sub">+1 pt</span>
+        </button>
+        <button class="hit-btn" onpointerdown="sendClick(this, 'TECH_HEAD_RED', 'ROSSO Testa +3')">
+          <span class="hit-label">TESTA</span><span class="hit-sub">+3 pt</span>
+        </button>
+        <button class="hit-btn" onpointerdown="sendClick(this, 'TECH_BODY_RED', 'ROSSO Rotazione')">
+          <span class="hit-label">ROTAZIONE</span><span class="hit-sub">+2 corp. / +3 testa</span>
+        </button>
+        <button class="hit-btn combo" onpointerdown="sendClick(this, 'SPIN_HEAD_RED', 'ROSSO Testa + Rotazione')">
+          <span class="hit-label">TESTA + ROT.</span><span class="hit-sub">1 tocco (3 + 3 pt)</span>
+        </button>
+        <button id="survBodyRed" class="hit-btn survivor-body" onpointerdown="sendClick(this, 'VIRTUAL_BODY_FOR_RED', 'ROSSO Corpetto Virtuale +2')">
+          <span class="hit-label">🥋 CORPETTO</span><span class="hit-sub">Survivor +2 pt al ROSSO</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- VIEW 2: MODALITA' SURVIVOR -->
+  <div id="view-surv" class="view">
+    <div class="scroll-body">
+      <div class="card">
+        <h3>🛡️ Seleziona Modalità di Combattimento</h3>
+        <p style="margin:0 0 10px 0; font-size:13px; color:var(--muted);">
+          In <b>Modalità Survivor</b> combatti con <b>una sola corazza elettronica funzionante</b>:
+          il Bridge tiene sempre VERDE la corazza guasta/assente così TK-Strike sblocca il match, e abilita il tasto <b>🥋 CORPETTO (+2)</b> sugli Android.
+        </p>
+        <div class="mode-grid">
+          <button class="mode-opt" id="m-hybrid" onclick="setMode('hybrid')">
+            <strong>⚔️ Ibrida Normale (2 Corazze)</strong>
+            <small>Entrambe le corazze BLU e ROSSA reali sull'antenna + Arbitri Android.</small>
+          </button>
+          <button class="mode-opt" id="m-survivor_blue" onclick="setMode('survivor_blue')">
+            <strong>🛡️ Survivor — Solo Corazza BLU reale</strong>
+            <small>Corazza BLU reale; corazza ROSSA emulata sempre VERDE (+ tasto CORPETTO sul lato BLU).</small>
+          </button>
+          <button class="mode-opt" id="m-survivor_red" onclick="setMode('survivor_red')">
+            <strong>🛡️ Survivor — Solo Corazza ROSSA reale</strong>
+            <small>Corazza ROSSA reale; corazza BLU emulata sempre VERDE (+ tasto CORPETTO sul lato ROSSO).</small>
+          </button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>Forza impatto virtuale (tasto 🥋 CORPETTO Survivor)</h3>
+        <div class="cmd-row">
+          <input id="forceSlider" type="range" min="15" max="70" value="35" oninput="document.getElementById('forceVal').textContent=this.value" onchange="setSurvivorForce(this.value)">
+          <strong id="forceVal" style="font-size:18px; min-width:32px;">35</strong>
+          <small style="color:var(--muted);">Deve superare la soglia di categoria in TK-Strike (default 35).</small>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- VIEW 3: MODALITA' DEBUG HARDWARE PRO -->
+  <div id="view-dbg" class="view">
+    <div class="scroll-body">
+      <!-- ANTENNA & AZIONI RAPIDE -->
+      <div class="card">
+        <h3>📡 Antenna Daedo, Soglia Test & Report</h3>
+        <div class="cmd-row" style="margin-bottom:8px;">
+          <button class="cmd-btn" onclick="sendDebugCmd('v?')">Test Antenna (v?)</button>
+          <button class="cmd-btn" onclick="sendDebugCmd('showID?')">Leggi ID (showID?)</button>
+          <button class="cmd-btn" onclick="sendDebugCmd('gap?')">Leggi Gap (gap?)</button>
+          <button class="cmd-btn" onclick="sendDebugCmd('***')">Avvia/Ferma Flusso (***)</button>
+          <button class="cmd-btn" id="beepBtn" onclick="toggleBeep()">🔕 Beep cambio stato: OFF</button>
+          <button class="cmd-btn" onclick="resetDiag()">🧹 Azzera contatori</button>
+          <a class="cmd-btn" href="/export-log" download>📥 Scarica Report (.txt)</a>
+        </div>
+        <div class="cmd-row" style="margin-bottom:8px; font-size:12px; color:var(--muted);">
+          <span>Soglia riferimento barra forza:</span>
+          <input id="threshSlider" type="range" min="8" max="45" value="20" oninput="updateThresholdLocal(this.value)" onchange="sendThreshold(this.value)">
+          <b id="threshVal" style="color:#fff;">20</b>
+        </div>
+        <div class="kv">
+          <div>Porta reale: <b id="dbgRealPort">/dev/ttyACM0</b></div>
+          <div>Porta TK-Strike: <b id="dbgVirtPort">/dev/ttyUSB9</b></div>
+          <div>Pacchetti RX: <b id="dbgRx">0</b></div>
+          <div>Firmware: <b id="dbgFw">-</b></div>
+        </div>
+      </div>
+
+      <!-- STATO REALE + SENSIBILITA' BLU & ROSSO -->
+      <div class="diag-grid">
+        <div class="sensor-box" id="boxBlue">
+          <div class="sensor-head">
+            <strong style="color:#60a5fa;">CORAZZA BLU (Stato Reale)</strong>
+            <span class="badge" id="badgeBlue">IN ATTESA</span>
+          </div>
+          <div class="kv">
+            <div>Radio (comm): <b id="bComm">-</b></div>
+            <div>Corazza (conn): <b id="bConn">-</b></div>
+            <div>Batteria: <b id="bBatt">-</b></div>
+            <div>Sbalzi stato: <b id="bFlaps" style="color:#fbbf24;">0</b></div>
+          </div>
+          <div class="stab-bar">
+            <div class="stab-g" id="bStabG" style="width:0%"></div>
+            <div class="stab-y" id="bStabY" style="width:0%"></div>
+            <div class="stab-r" id="bStabR" style="width:0%"></div>
+          </div>
+          <div class="stab-txt">
+            <span id="bStabTxt">Stabilità 60s: -</span>
+            <span id="bAge">-</span>
+          </div>
+          <div class="meter-wrap">
+            <div class="meter-top">
+              <span>Ultimo colpo sul BLU</span>
+              <strong id="bHit">-</strong>
+            </div>
+            <div class="meter-track">
+              <div class="meter-fill" id="bFill"></div>
+              <div class="meter-thresh" id="bThresh" style="left:40%"></div>
+            </div>
+            <div class="meter-stats">
+              <span>Colpi: <b id="bCnt">0</b></span>
+              <span>MAX: <b id="bMax">0</b></span>
+              <span>Media: <b id="bAvg">0</b></span>
+            </div>
+          </div>
+        </div>
+
+        <div class="sensor-box" id="boxRed">
+          <div class="sensor-head">
+            <strong style="color:#f87171;">CORAZZA ROSSA (Stato Reale)</strong>
+            <span class="badge" id="badgeRed">IN ATTESA</span>
+          </div>
+          <div class="kv">
+            <div>Radio (comm): <b id="rComm">-</b></div>
+            <div>Corazza (conn): <b id="rConn">-</b></div>
+            <div>Batteria: <b id="rBatt">-</b></div>
+            <div>Sbalzi stato: <b id="rFlaps" style="color:#fbbf24;">0</b></div>
+          </div>
+          <div class="stab-bar">
+            <div class="stab-g" id="rStabG" style="width:0%"></div>
+            <div class="stab-y" id="rStabY" style="width:0%"></div>
+            <div class="stab-r" id="rStabR" style="width:0%"></div>
+          </div>
+          <div class="stab-txt">
+            <span id="rStabTxt">Stabilità 60s: -</span>
+            <span id="rAge">-</span>
+          </div>
+          <div class="meter-wrap">
+            <div class="meter-top">
+              <span>Ultimo colpo sul ROSSO</span>
+              <strong id="rHit">-</strong>
+            </div>
+            <div class="meter-track">
+              <div class="meter-fill" id="rFill"></div>
+              <div class="meter-thresh" id="rThresh" style="left:40%"></div>
+            </div>
+            <div class="meter-stats">
+              <span>Colpi: <b id="rCnt">0</b></span>
+              <span>MAX: <b id="rMax">0</b></span>
+              <span>Media: <b id="rAvg">0</b></span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- CHECK ARBITRI ANDROID & PING WI-FI -->
+      <div class="card">
+        <h3>📱 Check Arbitri Android & Latenza Wi-Fi</h3>
+        <div class="judge-grid">
+          <div class="jcard" id="jcard1">
+            <div class="sensor-head" style="margin-bottom:4px;"><b>Arbitro A1</b><span class="badge" id="jstat1">OFFLINE</span></div>
+            <div style="color:var(--muted);">Ping: <b id="jping1" style="color:#fff">-</b> | IP: <span id="jip1">-</span></div>
+            <div style="color:var(--muted); margin-top:3px;">Ultimo tasto: <b id="jact1" style="color:#fff">-</b></div>
+          </div>
+          <div class="jcard" id="jcard2">
+            <div class="sensor-head" style="margin-bottom:4px;"><b>Arbitro A2</b><span class="badge" id="jstat2">OFFLINE</span></div>
+            <div style="color:var(--muted);">Ping: <b id="jping2" style="color:#fff">-</b> | IP: <span id="jip2">-</span></div>
+            <div style="color:var(--muted); margin-top:3px;">Ultimo tasto: <b id="jact2" style="color:#fff">-</b></div>
+          </div>
+          <div class="jcard" id="jcard3">
+            <div class="sensor-head" style="margin-bottom:4px;"><b>Arbitro A3</b><span class="badge" id="jstat3">OFFLINE</span></div>
+            <div style="color:var(--muted);">Ping: <b id="jping3" style="color:#fff">-</b> | IP: <span id="jip3">-</span></div>
+            <div style="color:var(--muted); margin-top:3px;">Ultimo tasto: <b id="jact3" style="color:#fff">-</b></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- SIMULATORE RAPIDO COLPI (TEST TABELLONE & AUDIO) -->
+      <div class="card">
+        <h3>🎯 Simulatore Rapido Colpi (Test TK-Strike, Audio & Tabellone)</h3>
+        <div class="cmd-row">
+          <span style="font-size:12px; color:var(--muted);">Forza test:</span>
+          <input id="simForce" type="range" min="10" max="60" value="30" oninput="document.getElementById('simForceVal').textContent=this.value">
+          <b id="simForceVal" style="min-width:24px;">30</b>
+          <button class="cmd-btn blue" onclick="sendSimHit('red')">💥 Segna +2 al BLU (colpisce corpetto Rosso)</button>
+          <button class="cmd-btn red" onclick="sendSimHit('blue')">💥 Segna +2 al ROSSO (colpisce corpetto Blu)</button>
+          <button class="cmd-btn" onclick="sendTestJudge(1, 'PUNCH_BLUE')">Test A1 Pugno Blu</button>
+          <button class="cmd-btn" onclick="sendTestJudge(2, 'PUNCH_BLUE')">Test A2 Pugno Blu</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>💥 Storico Impatti Rilevati (Test Zone Corazza)</h3>
+        <div class="log-box" id="hitsBox">Nessun impatto ricevuto. Batti sulla corazza per testare i sensori.</div>
+      </div>
+
+      <div class="card">
+        <h3>📟 Console Pacchetti Grezzi (Antenna ↔ TK-Strike)</h3>
+        <div class="log-box" id="rawBox">In attesa di traffico seriale...</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<script>
+  let ws = null;
+  let currentJudge = parseInt(localStorage.getItem('tk_judge') || '1', 10);
+  if (![1, 2, 3].includes(currentJudge)) currentJudge = 1;
+  let debugThreshold = 20;
+  let beepEnabled = false;
+  let audioCtx = null;
+  let toastTimer = null;
+  let wakeLock = null;
+  let lastSeen = { blue: 0, red: 0 };
+
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => t.classList.remove('show'), 900);
+  }
+
+  function playTone(freq, dur) {
+    if (!beepEnabled) return;
+    try {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.frequency.value = freq;
+      gain.gain.value = 0.2;
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start();
+      osc.stop(audioCtx.currentTime + dur);
+    } catch (e) {}
+  }
+
+  function toggleBeep() {
+    beepEnabled = !beepEnabled;
+    const btn = document.getElementById('beepBtn');
+    btn.classList.toggle('beep-on', beepEnabled);
+    btn.textContent = beepEnabled ? '🔔 Beep cambio stato: ON' : '🔕 Beep cambio stato: OFF';
+    if (beepEnabled) playTone(880, 0.12);
+  }
+
+  function switchTab(tab) {
+    ['joy', 'surv', 'dbg'].forEach(t => {
+      document.getElementById('view-' + t).classList.toggle('active', t === tab);
+      document.getElementById('tab-' + t).classList.toggle('active', t === tab);
+    });
+    document.getElementById('judgeBar').style.display = (tab === 'joy') ? 'flex' : 'none';
+  }
+
+  function updateThresholdLocal(val) {
+    debugThreshold = parseInt(val, 10) || 20;
+    document.getElementById('threshVal').textContent = debugThreshold;
+    const pct = Math.min(100, (debugThreshold / 50) * 100);
+    document.getElementById('bThresh').style.left = pct + '%';
+    document.getElementById('rThresh').style.left = pct + '%';
+  }
+
+  function sendThreshold(val) {
+    updateThresholdLocal(val);
+    if (ws && ws.readyState === WebSocket.OPEN) {
+      ws.send(JSON.stringify({ type: 'set_debug_threshold', threshold: debugThreshold }));
+    }
+  }
+
+  function updateJudgeButtons(onlineList) {
+    document.querySelectorAll('.jbtn').forEach(btn => {
+      const j = parseInt(btn.dataset.j, 10);
+      btn.classList.toggle('active', j === currentJudge);
+      if (onlineList) btn.classList.toggle('online', onlineList.includes(j));
+    });
+  }
+
+  function renderJudgesMeta(jm) {
+    if (!jm) return;
+    [1, 2, 3].forEach(j => {
+      const m = jm[j] || jm[String(j)];
+      if (!m) return;
+      const card = document.getElementById('jcard' + j);
+      const st = document.getElementById('jstat' + j);
+      card.classList.toggle('on', !!m.online);
+      st.className = 'badge ' + (m.online ? 'green' : '');
+      st.textContent = m.online ? 'ONLINE' : 'OFFLINE';
+      document.getElementById('jping' + j).textContent = (m.rtt_ms !== null && m.rtt_ms !== undefined) ? (m.rtt_ms + ' ms') : '-';
+      document.getElementById('jip' + j).textContent = m.ip || '-';
+      document.getElementById('jact' + j).textContent = m.last_action ? (m.last_action + (m.last_ts ? ' (' + m.last_ts + ')' : '')) : '-';
+    });
+  }
+
+  function selectJudge(j) {
+    currentJudge = j;
+    localStorage.setItem('tk_judge', String(j));
+    updateJudgeButtons();
+    if (ws && ws.readyState === WebSocket.OPEN) {
+      ws.send(JSON.stringify({ type: 'select_judge', judge: j }));
+    }
+    if (navigator.vibrate) navigator.vibrate(25);
+    showToast('Arbitro ' + j + ' selezionato');
+  }
+
+  function setMode(mode) {
+    if (!ws || ws.readyState !== WebSocket.OPEN) return showToast('Non connesso!');
+    ws.send(JSON.stringify({ type: 'set_mode', mode: mode }));
+    showToast('Modalita: ' + mode);
+  }
+
+  function setSurvivorForce(val) {
+    if (ws && ws.readyState === WebSocket.OPEN) {
+      ws.send(JSON.stringify({ type: 'set_survivor_force', force: parseInt(val, 10) }));
+    }
+  }
+
+  function sendDebugCmd(cmd) {
+    if (!ws || ws.readyState !== WebSocket.OPEN) return showToast('Non connesso!');
+    ws.send(JSON.stringify({ type: 'debug_cmd', cmd: cmd }));
+    showToast('Inviato: ' + cmd);
+  }
+
+  function sendSimHit(target) {
+    if (!ws || ws.readyState !== WebSocket.OPEN) return showToast('Non connesso!');
+    const force = parseInt(document.getElementById('simForce').value, 10) || 30;
+    ws.send(JSON.stringify({ type: 'sim_hit', target: target, force: force }));
+    showToast('Simulato colpo su corpetto ' + target.toUpperCase() + ' (forza ' + force + ')');
+  }
+
+  function sendTestJudge(j, action) {
+    if (!ws || ws.readyState !== WebSocket.OPEN) return showToast('Non connesso!');
+    ws.send(JSON.stringify({ type: 'click', judge: j, action: action, ts: Date.now() }));
+    showToast('Test A' + j + ': ' + action);
+  }
+
+  function resetDiag() {
+    if (ws && ws.readyState === WebSocket.OPEN) {
+      ws.send(JSON.stringify({ type: 'reset_diag' }));
+      showToast('Contatori azzerati');
+    }
+  }
+
+  function applyModeUI(mode) {
+    ['hybrid', 'survivor_blue', 'survivor_red'].forEach(m => {
+      document.getElementById('m-' + m).classList.toggle('selected', m === mode);
+    });
+    const banner = document.getElementById('modeBanner');
+    const tabSurv = document.getElementById('tab-surv');
+    document.getElementById('survBodyBlue').classList.toggle('show', mode === 'survivor_blue');
+    document.getElementById('survBodyRed').classList.toggle('show', mode === 'survivor_red');
+    tabSurv.classList.toggle('survivor-on', mode !== 'hybrid');
+
+    if (mode === 'survivor_blue') {
+      banner.textContent = '🛡️ MODALITÀ SURVIVOR ATTIVA — Corazza BLU reale | Corazza ROSSA emulata VERDE';
+      banner.classList.add('show');
+    } else if (mode === 'survivor_red') {
+      banner.textContent = '🛡️ MODALITÀ SURVIVOR ATTIVA — Corazza ROSSA reale | Corazza BLU emulata VERDE';
+      banner.classList.add('show');
+    } else {
+      banner.classList.remove('show');
+    }
+  }
+
+  function renderSensor(side, d) {
+    const p = side === 'blue' ? 'b' : 'r';
+    const box = document.getElementById(side === 'blue' ? 'boxBlue' : 'boxRed');
+    const badge = document.getElementById(side === 'blue' ? 'badgeBlue' : 'badgeRed');
+
+    box.className = 'sensor-box state-' + (d.state || 'unknown');
+    if (d.state === 'green') { badge.className = 'badge green'; badge.textContent = 'VERDE — OK'; }
+    else if (d.state === 'yellow') { badge.className = 'badge yellow'; badge.textContent = 'GIALLO — SENSORE APERTO!'; }
+    else if (d.state === 'red') { badge.className = 'badge red'; badge.textContent = 'ROSSO — OFFLINE'; }
+    else { badge.className = 'badge'; badge.textContent = 'IN ATTESA'; }
+
+    document.getElementById(p + 'Comm').textContent = d.comm === '0' ? 'OK (0)' : (d.comm === '1' ? 'OFFLINE (1)' : d.comm);
+    document.getElementById(p + 'Conn').textContent = d.conn === '0' ? 'OK (0)' : (d.conn === '1' ? 'APERTA (1)' : d.conn);
+    document.getElementById(p + 'Batt').textContent = d.battery;
+    document.getElementById(p + 'Flaps').textContent = d.flaps;
+
+    if (d.last_seen) lastSeen[side] = Date.now();
+    if (d.stability) {
+      document.getElementById(p + 'StabG').style.width = d.stability.green + '%';
+      document.getElementById(p + 'StabY').style.width = d.stability.yellow + '%';
+      document.getElementById(p + 'StabR').style.width = d.stability.red + '%';
+      document.getElementById(p + 'StabTxt').textContent =
+        d.stability.samples ? `Stabilità 60s: V ${d.stability.green}% | G ${d.stability.yellow}% | R ${d.stability.red}%` : 'Stabilità 60s: -';
+    }
+    if (d.last_hit_value !== null && d.last_hit_value !== undefined) {
+      document.getElementById(p + 'Hit').textContent = d.last_hit_value + (d.last_hit_value >= debugThreshold ? ' ✓' : ' (debole)');
+      document.getElementById(p + 'Fill').style.width = Math.min(100, (d.last_hit_value / 50) * 100) + '%';
+    }
+    document.getElementById(p + 'Cnt').textContent = d.hit_count || 0;
+    document.getElementById(p + 'Max').textContent = d.hit_max || 0;
+    document.getElementById(p + 'Avg').textContent = d.hit_avg || 0;
+  }
+
+  function appendRaw(entry) {
+    const box = document.getElementById('rawBox');
+    if (box.textContent.startsWith('In attesa')) box.innerHTML = '';
+    const div = document.createElement('div');
+    div.className = 'log-line';
+    div.innerHTML = `<span style="color:#64748b">${entry.ts}</span> <span class="log-dir">[${entry.dir}]</span> ${entry.msg.replace(/</g,'&lt;')}`;
+    box.appendChild(div);
+    while (box.children.length > 80) box.removeChild(box.firstChild);
+    box.scrollTop = box.scrollHeight;
+  }
+
+  function prependHit(h) {
+    const box = document.getElementById('hitsBox');
+    if (box.textContent.startsWith('Nessun impatto')) box.innerHTML = '';
+    const color = h.side === 'blue' ? '#60a5fa' : '#f87171';
+    const okTag = h.value >= debugThreshold ? '<span style="color:#22c55e">VALIDO</span>' : '<span style="color:#f59e0b">sotto soglia</span>';
+    const simTag = h.simulated ? ' <span style="color:#c084fc">[SIM]</span>' : '';
+    const div = document.createElement('div');
+    div.className = 'log-line';
+    div.innerHTML = `<span style="color:#64748b">${h.ts}</span>${simTag} <b style="color:${color}">${h.side.toUpperCase()} ${h.zone}</b> → Forza: <b style="color:#fff">${h.value}</b> (${okTag})`;
+    box.insertBefore(div, box.firstChild);
+    while (box.children.length > 40) box.removeChild(box.lastChild);
+
+    const p = h.side === 'blue' ? 'b' : 'r';
+    document.getElementById(p + 'Hit').textContent = h.value + (h.value >= debugThreshold ? ' ✓' : ' (debole)');
+    document.getElementById(p + 'Fill').style.width = Math.min(100, (h.value / 50) * 100) + '%';
+  }
+
+  function sendClick(btn, action, label) {
+    if (navigator.vibrate) navigator.vibrate(45);
+    btn.classList.add('flash');
+    setTimeout(() => btn.classList.remove('flash'), 140);
+    if (!ws || ws.readyState !== WebSocket.OPEN) return showToast('Non connesso al Raspberry Pi!');
+    ws.send(JSON.stringify({ type: 'click', judge: currentJudge, action: action, ts: Date.now() }));
+    showToast('A' + currentJudge + ': ' + label);
+  }
+
+  function connectWS() {
+    const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
+    const wsPill = document.getElementById('wsPill');
+    ws = new WebSocket(proto + '//' + location.host + '/ws');
+
+    ws.onopen = () => {
+      wsPill.className = 'pill ok';
+      ws.send(JSON.stringify({ type: 'select_judge', judge: currentJudge }));
+      ws.send(JSON.stringify({ type: 'ping', ts: Date.now() }));
+    };
+
+    ws.onmessage = (ev) => {
+      try {
+        const msg = JSON.parse(ev.data);
+        if (msg.type === 'pong' && msg.ts) {
+          const rtt = Math.max(1, Date.now() - msg.ts);
+          wsPill.innerHTML = `<span class="led"></span>Wi-Fi ${rtt}ms`;
+          if (ws && ws.readyState === WebSocket.OPEN) {
+            ws.send(JSON.stringify({ type: 'rtt', ms: rtt }));
+          }
+        } else if (msg.type === 'status') {
+          const ant = document.getElementById('antPill');
+          if (msg.antenna) {
+            ant.className = 'pill ok';
+            ant.innerHTML = '<span class="led"></span>Antenna OK';
+          } else {
+            ant.className = 'pill warn';
+            ant.innerHTML = '<span class="led"></span>No Antenna';
+          }
+          updateJudgeButtons(msg.connected_judges || []);
+          renderJudgesMeta(msg.judge_meta);
+          applyModeUI(msg.mode || 'hybrid');
+          document.getElementById('forceSlider').value = msg.survivor_hit_force || 35;
+          document.getElementById('forceVal').textContent = msg.survivor_hit_force || 35;
+          if (msg.debug_threshold) {
+            document.getElementById('threshSlider').value = msg.debug_threshold;
+            updateThresholdLocal(msg.debug_threshold);
+          }
+
+          if (msg.diag) {
+            document.getElementById('dbgRealPort').textContent = msg.antenna_port || '-';
+            document.getElementById('dbgVirtPort').textContent = msg.virtual_port || '-';
+            document.getElementById('dbgRx').textContent = msg.diag.rx_packets || 0;
+            document.getElementById('dbgFw').textContent = msg.diag.firmware || '-';
+            renderSensor('blue', msg.diag.blue);
+            renderSensor('red', msg.diag.red);
+          }
+          if (msg.recent_hits && msg.recent_hits.length) {
+            const hb = document.getElementById('hitsBox');
+            hb.innerHTML = '';
+            msg.recent_hits.slice().reverse().forEach(prependHit);
+          }
+          if (msg.raw_log && msg.raw_log.length) {
+            const rb = document.getElementById('rawBox');
+            rb.innerHTML = '';
+            msg.raw_log.forEach(appendRaw);
+          }
+        } else if (msg.type === 'judges_update') {
+          renderJudgesMeta(msg.judge_meta);
+        } else if (msg.type === 'diag_sensor') {
+          renderSensor(msg.side, msg.data);
+          document.getElementById('dbgRx').textContent = msg.rx_packets || 0;
+          if (msg.changed) {
+            if (msg.data.state === 'green') playTone(950, 0.10);
+            else if (msg.data.state === 'yellow') playTone(380, 0.18);
+            else playTone(220, 0.25);
+          }
+        } else if (msg.type === 'diag_hit') {
+          prependHit(msg.hit);
+          if (msg.sensor) renderSensor(msg.hit.side, msg.sensor);
+          if (beepEnabled) playTone(msg.hit.value >= debugThreshold ? 1250 : 600, 0.06);
+        } else if (msg.type === 'raw') {
+          appendRaw(msg.entry);
+        }
+      } catch (e) {}
+    };
+
+    ws.onclose = () => {
+      wsPill.className = 'pill';
+      wsPill.innerHTML = '<span class="led"></span>Wi-Fi';
+      setTimeout(connectWS, 1500);
+    };
+    ws.onerror = () => { try { ws.close(); } catch (e) {} };
+  }
+
+  // Ping periodico per latenza Wi-Fi reale + aggiornamento "ultimo pacchetto Xs fa"
+  setInterval(() => {
+    if (ws && ws.readyState === WebSocket.OPEN) {
+      ws.send(JSON.stringify({ type: 'ping', ts: Date.now() }));
+    }
+    ['blue', 'red'].forEach(side => {
+      const p = side === 'blue' ? 'b' : 'r';
+      const el = document.getElementById(p + 'Age');
+      if (lastSeen[side]) {
+        const sec = ((Date.now() - lastSeen[side]) / 1000).toFixed(1);
+        el.textContent = 'Ultimo pkt: ' + sec + 's fa';
+      }
+    });
+  }, 2000);
+
+  async function requestWakeLock() {
+    if ('wakeLock' in navigator) {
+      try { wakeLock = await navigator.wakeLock.request('screen'); } catch (e) {}
+    }
+  }
+  function toggleFullscreen() {
+    if (!document.fullscreenElement) {
+      document.documentElement.requestFullscreen?.().catch(() => {});
+      requestWakeLock();
+    } else {
+      document.exitFullscreen?.().catch(() => {});
+    }
+  }
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') requestWakeLock();
+  });
+
+  updateThresholdLocal(20);
+  updateJudgeButtons();
+  connectWS();
+  requestWakeLock();
+</script>
+</body>
+</html>

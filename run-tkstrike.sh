@@ -40,17 +40,25 @@ if [ -z "${JAVA_BIN:-}" ] || [ ! -x "$JAVA_BIN" ]; then
   exit 1
 fi
 
+UI_SCALE="${TK_UI_SCALE:-0.85}"
 EXTRA_JVM_OPTS=()
-for arg in "$@"; do
-  case "$arg" in
+while [ $# -gt 0 ]; do
+  case "$1" in
     --sw|--software)
       EXTRA_JVM_OPTS+=("-Dprism.order=sw")
+      shift
       ;;
     --verbose)
       EXTRA_JVM_OPTS+=("-Dprism.verbose=true")
+      shift
+      ;;
+    --scale)
+      UI_SCALE="${2:-0.85}"
+      shift 2
       ;;
     *)
-      EXTRA_JVM_OPTS+=("$arg")
+      EXTRA_JVM_OPTS+=("$1")
+      shift
       ;;
   esac
 done
@@ -70,7 +78,7 @@ export LD_LIBRARY_PATH="/usr/lib/jni:${LD_LIBRARY_PATH:-}"
 
 CP="tkStrikeGen2-jfx.jar:$CP_LIST"
 
-echo "[$(date '+%F %T')] Starting TK-Strike with $JAVA_BIN (opts: ${EXTRA_JVM_OPTS[*]:-none})" >> "$LOG_FILE"
+echo "[$(date '+%F %T')] Starting TK-Strike with $JAVA_BIN (uiScale=$UI_SCALE, opts: ${EXTRA_JVM_OPTS[*]:-none})" >> "$LOG_FILE"
 
 if [ -t 1 ]; then
   "$JAVA_BIN" \
@@ -78,7 +86,7 @@ if [ -t 1 ]; then
     -Dfile.encoding=UTF-8 \
     -Dsun.jnu.encoding=UTF-8 \
     -Djdk.gtk.version=3 \
-    -DtkStrike.serialNamePattern='^/dev/tty(USB|ACM)' \
+    "-Dglass.gtk.uiScale=$UI_SCALE" \
     ${EXTRA_JVM_OPTS[@]+"${EXTRA_JVM_OPTS[@]}"} \
     -cp "$CP" \
     com.xtremis.daedo.tkstrike.ui.TkStrikeAppMain 2>&1 | tee -a "$LOG_FILE"
@@ -88,7 +96,7 @@ else
     -Dfile.encoding=UTF-8 \
     -Dsun.jnu.encoding=UTF-8 \
     -Djdk.gtk.version=3 \
-    -DtkStrike.serialNamePattern='^/dev/tty(USB|ACM)' \
+    "-Dglass.gtk.uiScale=$UI_SCALE" \
     ${EXTRA_JVM_OPTS[@]+"${EXTRA_JVM_OPTS[@]}"} \
     -cp "$CP" \
     com.xtremis.daedo.tkstrike.ui.TkStrikeAppMain >> "$LOG_FILE" 2>&1
